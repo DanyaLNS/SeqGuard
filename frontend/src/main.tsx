@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ManualClient } from './manual';
 
 const labels = {
   loading: 'Проверяем готовность сервиса…',
@@ -48,6 +49,7 @@ function App() {
     <main>
       <h1>SeqGuard</h1>
       <p role="status">{labels[status]}</p>
+      <ManualClient />
     </main>
   );
 }
