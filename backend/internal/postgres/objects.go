@@ -14,6 +14,9 @@ import (
 //go:embed migrations/001_objects.sql
 var objectsMigration string
 
+//go:embed migrations/002_journal.sql
+var journalMigration string
+
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		// Serialize startup migrations for servers sharing a database.
@@ -23,21 +26,28 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 		if _, err := tx.Exec(ctx, objectsMigration); err != nil {
 			return fmt.Errorf("apply migration 001_objects: %w", err)
 		}
+		if _, err := tx.Exec(ctx, journalMigration); err != nil {
+			return fmt.Errorf("apply migration 002_journal: %w", err)
+		}
 		return nil
 	})
 }
 
+type objectQueries interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
 type ObjectStore struct {
-	pool *pgxpool.Pool
+	db objectQueries
 }
 
 func NewObjectStore(pool *pgxpool.Pool) *ObjectStore {
-	return &ObjectStore{pool: pool}
+	return &ObjectStore{db: pool}
 }
 
 func (s *ObjectStore) Get(ctx context.Context, id string) (objects.Object, error) {
 	var object objects.Object
-	err := s.pool.QueryRow(ctx, "SELECT id, state, version FROM objects WHERE id = $1", id).
+	err := s.db.QueryRow(ctx, "SELECT id, state, version FROM objects WHERE id = $1", id).
 		Scan(&object.ID, &object.State, &object.Version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return objects.Object{}, objects.ErrNotFound
@@ -47,7 +57,7 @@ func (s *ObjectStore) Get(ctx context.Context, id string) (objects.Object, error
 
 func (s *ObjectStore) Update(ctx context.Context, id, state string, expectedVersion int64) (objects.Object, error) {
 	var object objects.Object
-	err := s.pool.QueryRow(ctx, `
+	err := s.db.QueryRow(ctx, `
 		UPDATE objects
 		SET state = $2, version = version + 1
 		WHERE id = $1 AND version = $3

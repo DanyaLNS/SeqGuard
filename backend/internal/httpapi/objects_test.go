@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"example.com/activitylab/backend/internal/objects"
+	"example.com/activitylab/backend/internal/operations"
 )
 
 type memoryObjectStore struct {
@@ -38,7 +39,7 @@ func (s *memoryObjectStore) Update(ctx context.Context, id, state string, versio
 
 func TestObjectHTTP(t *testing.T) {
 	store := &memoryObjectStore{object: objects.Object{ID: "test-object", State: "initial", Version: 1}}
-	handler := New(func(context.Context) error { return nil }, "", objects.NewService(store))
+	handler := New(t.Context(), func(context.Context) error { return nil }, "", operations.Service{Journal: memoryJournal{store: store}})
 	const path = "/api/objects/test-object"
 
 	for _, tc := range []struct {
@@ -75,4 +76,25 @@ func TestObjectHTTP(t *testing.T) {
 			}
 		})
 	}
+}
+
+type memoryJournal struct {
+	store objects.Store
+}
+
+func (j memoryJournal) Session(_ context.Context, _ string) (string, error) {
+	return "session", nil
+}
+
+func (j memoryJournal) OpenSocket(context.Context, string, operations.ClientContext) (string, error) {
+	return "connection", nil
+}
+
+func (j memoryJournal) Begin(context.Context, operations.Operation) error {
+	return nil
+}
+
+func (j memoryJournal) Complete(_ context.Context, _ operations.Operation, execute func(objects.Store) (int, error)) error {
+	_, err := execute(j.store)
+	return err
 }

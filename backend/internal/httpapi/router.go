@@ -7,15 +7,16 @@ import (
 	"strings"
 	"time"
 
-	"example.com/activitylab/backend/internal/objects"
+	"example.com/activitylab/backend/internal/operations"
 	"github.com/gin-gonic/gin"
 )
 
-func New(ping func(context.Context) error, frontendDir string, service *objects.Service) http.Handler {
+func New(shutdown context.Context, ping func(context.Context) error, frontendDir string, service operations.Service) http.Handler {
 	router := gin.New()
 	router.Use(gin.Recovery())
 	router.RedirectTrailingSlash = false
 	registerObjects(router, service)
+	router.GET("/api/ws", objectSocket(shutdown, service))
 
 	router.GET("/api/health/live", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "live"})

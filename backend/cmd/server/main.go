@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"example.com/activitylab/backend/internal/httpapi"
-	"example.com/activitylab/backend/internal/objects"
+	"example.com/activitylab/backend/internal/operations"
 	"example.com/activitylab/backend/internal/postgres"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -46,7 +46,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	service := objects.NewService(postgres.NewObjectStore(pool))
+	service := operations.Service{Journal: postgres.NewJournal(pool)}
 
 	addr := os.Getenv("HTTP_ADDR")
 	if addr == "" {
@@ -54,7 +54,7 @@ func run(ctx context.Context) error {
 	}
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           httpapi.New(pool.Ping, os.Getenv("FRONTEND_DIR"), service),
+		Handler:           httpapi.New(ctx, pool.Ping, os.Getenv("FRONTEND_DIR"), service),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}

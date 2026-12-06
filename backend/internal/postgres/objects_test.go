@@ -14,30 +14,31 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func TestObjectsPostgres(t *testing.T) {
+func testDatabase(t *testing.T) (context.Context, *pgxpool.Pool, *pgxpool.Config) {
+	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("set TEST_DATABASE_URL to run the PostgreSQL integration test")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
+	t.Cleanup(cancel)
 
 	admin, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer admin.Close()
+	t.Cleanup(admin.Close)
 	schema := pgx.Identifier{"objects_test_" + strings.ToLower(rand.Text())}.Sanitize()
 	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
 		t.Fatal(err)
 	}
-	defer func() {
+	t.Cleanup(func() {
 		cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if _, err := admin.Exec(cleanup, "DROP SCHEMA "+schema+" CASCADE"); err != nil {
 			t.Errorf("drop test schema: %v", err)
 		}
-	}()
+	})
 
 	config, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
@@ -48,10 +49,16 @@ func TestObjectsPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(pool.Close)
 	if err := Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
+
+	return ctx, pool, config
+}
+
+func TestObjectsPostgres(t *testing.T) {
+	ctx, pool, config := testDatabase(t)
 
 	service := objects.NewService(NewObjectStore(pool))
 	initial, err := service.Get(ctx, "test-observer", "test-object")

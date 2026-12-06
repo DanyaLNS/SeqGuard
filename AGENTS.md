@@ -6,9 +6,10 @@
 ## Карта проекта
 
 - `backend/cmd/server/` — запуск HTTP, настройка пула PostgreSQL и завершение.
-- `backend/internal/httpapi/` — маршруты Gin, проверки состояния и раздача frontend.
+- `backend/internal/httpapi/` — HTTP и WebSocket, проверки состояния и раздача frontend.
 - `backend/internal/objects/` — прикладной сервис объекта и проверка доступа.
-- `backend/internal/postgres/` — хранение объекта и SQL-миграции.
+- `backend/internal/operations/` — общие типы операций и регистрация результатов.
+- `backend/internal/postgres/` — хранение объекта, журнал и SQL-миграции.
 - `frontend/src/` — страница состояния сервиса.
 - `scripts/` — сквозная проверка стенда.
 - `.github/workflows/` — запуск команд Makefile в CI.
@@ -32,7 +33,7 @@
 
 ## Зависимости
 
-HTTP и будущий WebSocket вызывают общую прикладную логику. Пакеты
+HTTP и WebSocket вызывают общую прикладную логику. Пакеты
 расчёта признаков и политики проверяются без Gin и PostgreSQL.
 Создавай такие пакеты, когда они нужны для работающей функции.
 Передавай зависимости явно.
