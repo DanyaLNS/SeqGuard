@@ -1,0 +1,29 @@
+name: seqguard
+
+services:
+  db:
+    image: postgres:16.16-bookworm
+    environment:
+      POSTGRES_USER: seqguard
+      POSTGRES_PASSWORD: seqguard_dev
+      POSTGRES_DB: seqguard
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "seqguard", "-d", "seqguard"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://seqguard:seqguard_dev@db:5432/seqguard?sslmode=disable
+    ports:
+      - "127.0.0.1:${APP_PORT-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
