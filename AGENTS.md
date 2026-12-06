@@ -7,6 +7,8 @@
 
 - `backend/cmd/server/` — запуск HTTP, настройка пула PostgreSQL и завершение.
 - `backend/internal/httpapi/` — маршруты Gin, проверки состояния и раздача frontend.
+- `backend/internal/objects/` — прикладной сервис объекта и проверка доступа.
+- `backend/internal/postgres/` — хранение объекта и SQL-миграции.
 - `frontend/src/` — страница состояния сервиса.
 - `scripts/` — сквозная проверка стенда.
 - `.github/workflows/` — запуск команд Makefile в CI.

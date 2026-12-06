@@ -30,3 +30,36 @@ Go загрузит зависимости при первом запуске и
 
 - `make check` проверяет форматирование Go, выполняет `go vet` и `go test`, проверяет типы TypeScript и собирает frontend. PostgreSQL для этой команды не нужен.
 - `make smoke` запускает отдельный Compose-проект с собственным томом и автоматически выделенным HTTP-портом. Скрипт проверяет страницу и её JS, ответ для неизвестного API-маршрута, liveness и переходы readiness при остановке и запуске тестовой БД. При завершении скрипт удаляет ресурсы тестового проекта.
+
+## Тестовый объект
+
+При запуске Go применяет миграцию PostgreSQL и создаёт `test-object`
+с состоянием `initial` и версией 1, если объекта ещё нет. Перед запуском
+Go дождитесь готовности БД через `make db` или запустите стенд через `make up`.
+
+- `GET /api/objects/test-object` возвращает `id`, `state` и `version`.
+  Доступ дают тестовые токены `test-observer` и `test-editor`.
+- `PATCH /api/objects/test-object` принимает `state` и `expectedVersion`.
+  Редактор передаёт версию из последнего чтения. Успешная запись увеличивает
+  версию на 1. Устаревшая версия даёт HTTP 409, попытка записи наблюдателем
+  даёт HTTP 403, неизвестная учётная запись даёт HTTP 401.
+
+Тестовые токены передаются в заголовке `Authorization: Bearer <token>`
+и предназначены для локального стенда. Команды ниже подходят для локального Go или стенда
+на порту 8080 с начальной версией объекта.
+
+```sh
+curl -H 'Authorization: Bearer test-observer' http://127.0.0.1:8080/api/objects/test-object
+curl -X PATCH -H 'Authorization: Bearer test-editor' -H 'Content-Type: application/json' \
+  -d '{"state":"changed","expectedVersion":1}' http://127.0.0.1:8080/api/objects/test-object
+```
+
+HTTP-тесты входят в `make check`. Для теста с PostgreSQL выполните
+`make db`, затем запустите команду ниже из корня проекта. Тест создаёт
+отдельную схему, проверяет конкурентную запись и перечитывает результат
+через новое подключение. После проверки схема удаляется.
+
+```sh
+(cd backend && TEST_DATABASE_URL='postgres://seqguard:seqguard_dev@127.0.0.1:5432/seqguard?sslmode=disable' \
+  go test -count=1 -run TestObjectsPostgres -v ./internal/postgres)
+```
