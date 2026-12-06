@@ -23,7 +23,7 @@ type delayedRead struct {
 	release chan struct{}
 }
 
-func (j delayedRead) Complete(ctx context.Context, op operations.Operation, execute func(objects.Store) (int, error)) error {
+func (j delayedRead) Complete(ctx context.Context, op operations.Operation, execute func(objects.Store) (operations.RecordedResult, error)) error {
 	if op.Protocol == operations.WebSocket && op.Kind == operations.Read {
 		// Once released, later reads can pass through without blocking.
 		select {
@@ -181,9 +181,9 @@ func TestMixedActivityJournal(t *testing.T) {
 	if err := journal.Begin(ctx, duplicate); err != nil {
 		t.Fatalf("duplicate incoming delivery: %v", err)
 	}
-	if err := journal.Complete(ctx, duplicate, func(objects.Store) (int, error) {
+	if err := journal.Complete(ctx, duplicate, func(objects.Store) (operations.RecordedResult, error) {
 		t.Error("replayed outgoing event executed the operation")
-		return 0, nil
+		return operations.RecordedResult{}, nil
 	}); !errors.Is(err, operations.ErrAlreadyCompleted) {
 		t.Fatalf("duplicate outgoing delivery: %v", err)
 	}

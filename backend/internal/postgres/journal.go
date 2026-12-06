@@ -55,7 +55,7 @@ func (j *Journal) Begin(ctx context.Context, op operations.Operation) error {
 	})
 }
 
-func (j *Journal) Complete(ctx context.Context, op operations.Operation, execute func(objects.Store) (int, error)) error {
+func (j *Journal) Complete(ctx context.Context, op operations.Operation, execute func(objects.Store) (operations.RecordedResult, error)) error {
 	return pgx.BeginFunc(ctx, j.pool, func(tx pgx.Tx) error {
 		var id string
 		if err := tx.QueryRow(ctx, `
@@ -74,11 +74,14 @@ func (j *Journal) Complete(ctx context.Context, op operations.Operation, execute
 			return operations.ErrAlreadyCompleted
 		}
 
-		size, err := execute(&ObjectStore{db: tx})
+		result, err := execute(publicationStore{ObjectStore: &ObjectStore{db: tx}, tx: tx, operation: op})
 		if err != nil {
 			return err
 		}
-		return appendEvent(ctx, tx, op, "outgoing", size)
+		if _, err := tx.Exec(ctx, "INSERT INTO activity_outcomes (operation_id, status) VALUES ($1, $2)", op.ID, result.Status); err != nil {
+			return err
+		}
+		return appendEvent(ctx, tx, op, "outgoing", result.Size)
 	})
 }
 

@@ -55,11 +55,16 @@ type Result struct {
 	Data   json.RawMessage
 }
 
+type RecordedResult struct {
+	Size   int
+	Status int
+}
+
 type Journal interface {
 	Session(ctx context.Context, id string) (string, error)
 	OpenSocket(ctx context.Context, sessionID string, client ClientContext) (string, error)
 	Begin(ctx context.Context, operation Operation) error
-	Complete(ctx context.Context, operation Operation, execute func(objects.Store) (int, error)) error
+	Complete(ctx context.Context, operation Operation, execute func(objects.Store) (RecordedResult, error)) error
 }
 
 type Service struct {
@@ -73,7 +78,7 @@ func (s Service) Begin(ctx context.Context, operation Operation) (Operation, err
 
 func (s Service) Execute(ctx context.Context, operation Operation, token string, input Input, inputErr error) (Result, error) {
 	var result Result
-	err := s.Journal.Complete(ctx, operation, func(store objects.Store) (int, error) {
+	err := s.Journal.Complete(ctx, operation, func(store objects.Store) (RecordedResult, error) {
 		object, err := objects.Object{}, inputErr
 		if err == nil {
 			service := objects.NewService(store)
@@ -90,7 +95,7 @@ func (s Service) Execute(ctx context.Context, operation Operation, token string,
 			switch {
 			case errors.Is(err, objects.ErrUnauthenticated):
 				status = http.StatusUnauthorized
-			case errors.Is(err, objects.ErrForbidden):
+			case errors.Is(err, objects.ErrForbidden), errors.Is(err, objects.ErrPolicyDenied):
 				status = http.StatusForbidden
 			case errors.Is(err, objects.ErrInvalidChange), errors.Is(err, ErrInvalidJSON):
 				status = http.StatusBadRequest
@@ -99,7 +104,7 @@ func (s Service) Execute(ctx context.Context, operation Operation, token string,
 			case errors.Is(err, objects.ErrConflict):
 				status = http.StatusConflict
 			default:
-				return 0, err
+				return RecordedResult{}, err
 			}
 			data = struct {
 				Error string `json:"error"`
@@ -107,7 +112,7 @@ func (s Service) Execute(ctx context.Context, operation Operation, token string,
 		}
 		encoded, err := json.Marshal(data)
 		result = Result{Status: status, Data: encoded}
-		return len(encoded), err
+		return RecordedResult{Size: len(encoded), Status: status}, err
 	})
 	return result, err
 }

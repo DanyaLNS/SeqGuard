@@ -5,13 +5,15 @@
 
 ## Карта проекта
 
+- `backend/cmd/agent/` — сценарный клиент HTTP и WebSocket.
 - `backend/cmd/server/` — запуск HTTP, настройка пула PostgreSQL и завершение.
 - `backend/internal/httpapi/` — HTTP и WebSocket, проверки состояния и раздача frontend.
 - `backend/internal/objects/` — прикладной сервис объекта и проверка доступа.
 - `backend/internal/features/` — расчёт векторов признаков по журналу одного сеанса.
 - `backend/internal/operations/` — общие типы операций и регистрация результатов.
 - `backend/internal/postgres/` — хранение объекта, журнал и SQL-миграции.
-- `frontend/src/` — страница состояния сервиса.
+- `backend/internal/scenarios/` и `backend/internal/policy/` — задания, разметка и правило публикации.
+- `frontend/src/` — состояние сервиса и ручной клиент.
 - `scripts/` — сквозная проверка стенда.
 - `.github/workflows/` — запуск команд Makefile в CI.
 

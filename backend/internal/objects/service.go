@@ -8,6 +8,7 @@ import (
 
 var (
 	ErrUnauthenticated = errors.New("unknown test account")
+	ErrPolicyDenied    = errors.New("publication requires a review interval after reading")
 	ErrForbidden       = errors.New("edit access required")
 	ErrInvalidChange   = errors.New("state and positive expectedVersion are required")
 	ErrNotFound        = errors.New("object not found")

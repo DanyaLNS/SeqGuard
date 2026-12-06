@@ -11,7 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func New(shutdown context.Context, ping func(context.Context) error, frontendDir string, service operations.Service) http.Handler {
+func New(shutdown context.Context, ping func(context.Context) error, frontendDir string, service operations.Service, configure ...func(*gin.Engine)) http.Handler {
 	router := gin.New()
 	router.Use(gin.Recovery())
 	router.RedirectTrailingSlash = false
@@ -35,6 +35,10 @@ func New(shutdown context.Context, ping func(context.Context) error, frontendDir
 	if frontendDir != "" {
 		router.StaticFile("/", filepath.Join(frontendDir, "index.html"))
 		router.Static("/assets", filepath.Join(frontendDir, "assets"))
+	}
+
+	for _, setup := range configure {
+		setup(router)
 	}
 
 	router.NoRoute(func(c *gin.Context) {

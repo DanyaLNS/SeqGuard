@@ -17,6 +17,9 @@ var objectsMigration string
 //go:embed migrations/002_journal.sql
 var journalMigration string
 
+//go:embed migrations/003_scenarios.sql
+var scenariosMigration string
+
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		// Serialize startup migrations for servers sharing a database.
@@ -28,6 +31,9 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 		}
 		if _, err := tx.Exec(ctx, journalMigration); err != nil {
 			return fmt.Errorf("apply migration 002_journal: %w", err)
+		}
+		if _, err := tx.Exec(ctx, scenariosMigration); err != nil {
+			return fmt.Errorf("apply migration 003_scenarios: %w", err)
 		}
 		return nil
 	})

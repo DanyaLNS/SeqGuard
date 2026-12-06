@@ -54,7 +54,7 @@ func run(ctx context.Context) error {
 	}
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           httpapi.New(ctx, pool.Ping, os.Getenv("FRONTEND_DIR"), service),
+		Handler:           httpapi.New(ctx, pool.Ping, os.Getenv("FRONTEND_DIR"), service, httpapi.WithRuns(postgres.NewRuns(pool))),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}

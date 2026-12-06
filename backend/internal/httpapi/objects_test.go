@@ -94,7 +94,7 @@ func (j memoryJournal) Begin(context.Context, operations.Operation) error {
 	return nil
 }
 
-func (j memoryJournal) Complete(_ context.Context, _ operations.Operation, execute func(objects.Store) (int, error)) error {
+func (j memoryJournal) Complete(_ context.Context, _ operations.Operation, execute func(objects.Store) (operations.RecordedResult, error)) error {
 	_, err := execute(j.store)
 	return err
 }
