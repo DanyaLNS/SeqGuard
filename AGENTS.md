@@ -8,6 +8,7 @@
 - `backend/cmd/server/` — запуск HTTP, настройка пула PostgreSQL и завершение.
 - `backend/internal/httpapi/` — HTTP и WebSocket, проверки состояния и раздача frontend.
 - `backend/internal/objects/` — прикладной сервис объекта и проверка доступа.
+- `backend/internal/features/` — расчёт векторов признаков по журналу одного сеанса.
 - `backend/internal/operations/` — общие типы операций и регистрация результатов.
 - `backend/internal/postgres/` — хранение объекта, журнал и SQL-миграции.
 - `frontend/src/` — страница состояния сервиса.
